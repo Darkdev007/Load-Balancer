@@ -2,7 +2,6 @@ import socket
 import threading
 import argparse
 import time
-import aiohttp
 
 #List of backend servers
 BACKENDS = [
@@ -61,11 +60,11 @@ def health_check_loop(period, path):
             with lock:
                 if is_healthy and backend not in healthy_backends:
                     healthy_backends.append(backend)
-                    print(f"Backend {port} is back online - added back")
+                    logger.info(f"Backend {port} is back online - added back")
                 elif not is_healthy and backend in healthy_backends:
                     healthy_backends.remove(backend)
-                    print(f"Backend {port} is offline - removed")
-        print(f"Healthy backends : {[b[1] for b in healthy_backends]}")
+                    logger.info(f"Backend {port} is offline - removed")
+        logger.info(f"Healthy backends : {[b[1] for b in healthy_backends]}")
         time.sleep(period)
 
 
@@ -94,8 +93,8 @@ def handle_client(conn, addr):
     with conn:
         # 1. Receive request from curl
         data = conn.recv(4096)
-        print(f"Received request from {addr[0]}")
-        print(data.decode('utf-8', errors='replace'))
+        logger.info(f"Received request from {addr[0]}")
+        logger.info(data.decode('utf-8', errors='replace'))
 
         # 2. Open a connection to the backend and forward the request
         backend = get_next_backend()
@@ -111,13 +110,13 @@ def handle_client(conn, addr):
             conn.sendall(error.encode('utf-8'))
             return
         
-        print(f"Forwarding to backend {backend[1]}")
+        logger.info(f"Forwarding to backend {backend[1]}")
 
         response = forward_to_backend(data, backend)
 
         first_line = response.split(b'\r\n')[0].decode('utf-8')
-        # Print and forward the response back to curl
-        print(f"Response from server: {first_line}\n")
+        # log and forward the response back to curl
+        logger.info(f"Response from server: {first_line}\n")
         conn.sendall(response)
 
 def main():
@@ -143,7 +142,7 @@ def main():
     s.bind(('0.0.0.0', 80))
     # Start queuing incoming connections. 5 connections can sit in the queue
     s.listen(5)
-    print("Load balancer listening on port 80....")
+    logger.info("Load balancer listening on port 80....")
 
     while True:
         conn, addr = s.accept()
