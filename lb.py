@@ -2,6 +2,7 @@ import socket
 import threading
 import argparse
 import time
+import aiohttp
 
 #List of backend servers
 BACKENDS = [
@@ -9,6 +10,8 @@ BACKENDS = [
     ('127.0.0.1', 8081),
     ('127.0.0.1', 8082),
 ]
+
+session = None
 
 healthy_backends = list(BACKENDS)
 # Round robin counter
@@ -118,6 +121,8 @@ def handle_client(conn, addr):
         conn.sendall(response)
 
 def main():
+    global session
+    session = aiohttp.ClientSession()
     parser = argparse.ArgumentParser(description='Load Balancer')
     parser.add_argument('--health-check-period', type=int, default=10,
                         help = 'How often to health check backends in seconds')
