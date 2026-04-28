@@ -2,6 +2,13 @@ import socket
 import threading
 import argparse
 import time
+import logging
+
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(levelname)s - %(message)s'
+)
+logger = logging.getLogger(__name__)
 
 #List of backend servers
 BACKENDS = [
