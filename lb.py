@@ -1,9 +1,7 @@
-import socket
-import threading
 import argparse
-import time
 import asyncio
 import logging
+import aiohttp
 
 logging.basicConfig(
     level=logging.INFO,
@@ -74,20 +72,20 @@ async def health_check_loop(period, path):
 
 async def forward_to_backend(data, backend):
     host, port = backend
-    reader, writer = await asyncio.open_connection(host, port)
-
-    writer.write(data)
-    await writer.drain()
-
-    response = b""
-    while True:
-        chunk = await reader.read(4096)
-        if not chunk: 
-            break
-        response += chunk
-    writer.close()
-    await writer.wait_closed()
-    return response
+    
+    # Parse the request to get the path
+    request_line = data.decode('utf-8', errors='replace').split('\r\n')[0]
+    method, path, _ = request_line.split(' ')
+    
+    url = f'http://{host}:{port}{path}'
+    
+    async with session.get(url) as response:
+        body = await response.read()
+        
+        # Build HTTP response to send back to curl
+        status_line = f'HTTP/1.1 {response.status} {response.reason}\r\n'
+        headers = ''.join(f'{k}: {v}\r\n' for k, v in response.headers.items())
+        return status_line.encode() + headers.encode() + b'\r\n' + body
 
 
 
@@ -157,8 +155,11 @@ async def main():
     server = await asyncio.start_server(handle_client, '0.0.0.0', 80)
     logger.info("Load balancer listening on port 80....")
 
-    async with server:
-        await server.serve_forever()
+    try:
+        async with server:
+            await server.serve_forever()
+    finally:
+        await session.close()
 
     
 
