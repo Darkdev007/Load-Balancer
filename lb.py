@@ -28,7 +28,7 @@ async def get_next_backend():
     async with lock:
         if not healthy_backends:
             return None
-        backend = healthy_backends[current_backend % len(healthy_backends)]
+        backend = healthy_backends[current_backend]
         current_backend = (current_backend + 1) % len(healthy_backends)
         return backend
 
